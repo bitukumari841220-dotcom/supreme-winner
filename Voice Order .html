@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Order Ultra</title>
+    <style>
+        :root {
+            --bg: #121212;
+            --card: #1e1e1e;
+            --accent: #00ff88; /* Neon Green */
+            --off: #ff3366;    /* Soft Red */
+            --text: #ffffff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .app-card {
+            width: 90%;
+            max-width: 400px;
+            background: var(--card);
+            padding: 40px 20px;
+            border-radius: 40px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.8);
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        /* Unique Mic Button with Toggle State */
+        .mic-container {
+            position: relative;
+            margin-bottom: 40px;
+        }
+
+        .mic-btn {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: none;
+            background: #252525;
+            color: var(--accent);
+            font-size: 40px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 10px 10px 20px #0a0a0a, -10px -10px 20px #2a2a2a;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5;
+            position: relative;
+        }
+
+        /* Active State (जब माइक चालू हो) */
+        .mic-btn.active {
+            color: white;
+            background: var(--accent);
+            box-shadow: 0 0 30px var(--accent);
+            transform: scale(1.1);
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #444;
+            border-radius: 50%;
+            margin: 15px auto;
+            transition: 0.3s;
+        }
+
+        .active-dot {
+            background: var(--accent) !important;
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        /* Sleek Textarea */
+        #orderBox {
+            width: 100%;
+            height: 160px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px;
+            color: #ccc;
+            padding: 20px;
+            font-size: 18px;
+            resize: none;
+            box-sizing: border-box;
+            outline: none;
+            margin-bottom: 25px;
+            transition: 0.3s;
+        }
+
+        #orderBox:focus {
+            border-color: var(--accent);
+            color: white;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .action-btn {
+            padding: 18px;
+            border-radius: 18px;
+            border: none;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .whatsapp-btn {
+            flex: 2;
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            color: white;
+        }
+
+        .clear-btn {
+            flex: 1;
+            background: #2a2a2a;
+            color: #888;
+        }
+
+        .clear-btn:hover { color: var(--off); }
+
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <h1 style="font-size: 24px; font-weight: 300; margin-bottom: 10px;">VoiceCart</h1>
+    <div class="status-dot" id="dot"></div>
+    
+    <div class="mic-container">
+        <button class="mic-btn" id="toggleMic">🎤</button>
+    </div>
+
+    <textarea id="orderBox" placeholder="अपना ऑर्डर यहाँ बोलें या टाइप करें..."></textarea>
+
+    <div class="btn-row">
+        <button class="clear-btn" id="clearBtn">Clear</button>
+        <button class="action-btn whatsapp-btn" id="sendBtn">WhatsApp ➔</button>
+    </div>
+</div>
+
+<script>
+    const toggleMic = document.getElementById('toggleMic');
+    const dot = document.getElementById('dot');
+    const orderBox = document.getElementById('orderBox');
+    const sendBtn = document.getElementById('sendBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let isListening = false;
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition;
+
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'hi-IN';
+        recognition.continuous = false; // एक वाक्य के बाद रुकेगा, हम टॉगल से कंट्रोल करेंगे
+
+        recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            // टेक्स्ट को बॉक्स में जोड़ना (Append)
+            orderBox.value += (orderBox.value ? "\n" : "") + transcript;
+            
+            // आटोमेटिकली बंद करना ताकि टॉगल स्टेट बनी रहे
+            stopListening();
+        };
+
+        recognition.onend = () => {
+            if (isListening) {
+                // अगर अभी भी 'चालू' स्टेट में है तो दोबारा शुरू करें (Continuous Effect)
+                recognition.start();
+            }
+        };
+    }
+
+    function startListening() {
+        isListening = true;
+        recognition.start();
+        toggleMic.classList.add('active');
+        dot.classList.add('active-dot');
+    }
+
+    function stopListening() {
+        isListening = false;
+        recognition.stop();
+        toggleMic.classList.remove('active');
+        dot.classList.remove('active-dot');
+    }
+
+    // टॉगल बटन लॉजिक
+    toggleMic.onclick = () => {
+        if (!isListening) {
+            startListening();
+        } else {
+            stopListening();
+        }
+    };
+
+    sendBtn.onclick = () => {
+        const text = orderBox.value;
+        const phone = "918873741430"; // अपना नंबर यहाँ डालें
+        if (text) {
+            window.open(`https://wa.me/${phone}?text=${encodeURIComponent("📦 नया ऑर्डर:\n" + text)}`, '_blank');
+        }
+    };
+
+    clearBtn.onclick = () => {
+        if (confirm("मिटा दें?")) orderBox.value = "";
+    };
+</script>
+
+</body>
+</html>
